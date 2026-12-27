@@ -1,0 +1,101 @@
+rules_version = '2';
+service cloud.firestore {
+  match /databases/{database}/documents {
+    // Global safety net: default deny
+    match /{document=**} {
+      allow read, write: if false;
+    }
+
+    function isValidId(id) {
+      return id is string && id.size() >= 1 && id.size() <= 128 && id.matches('^[a-zA-Z0-9_\\-]+$');
+    }
+
+    function incoming() {
+      return request.resource.data;
+    }
+
+    function existing() {
+      return resource.data;
+    }
+
+    function isSignedIn() {
+      return request.auth != null;
+    }
+
+    function isVerifiedUser() {
+      return isSignedIn() && request.auth.token.email_verified == true;
+    }
+
+    function isOwner(uid) {
+      return isSignedIn() && request.auth.uid == uid;
+    }
+
+    function isAdmin() {
+      return isVerifiedUser() && (
+        request.auth.token.email == 'mrakhileshmaurya8052@gmail.com' ||
+        exists(/databases/$(database)/documents/admins/$(request.auth.uid))
+      );
+    }
+
+    function isValidCatalogSnapshot(data, snapshotId) {
+      return data.keys().hasAll([
+          'snapshotId', 'appName', 'tagline', 'activeMembersCount', 'itemCount', 'ownerUid', 'updatedAt'
+        ]) &&
+        data.keys().hasOnly([
+          'snapshotId', 'appName', 'tagline', 'activeMembersCount', 'itemCount', 'ownerUid', 'updatedAt'
+        ]) &&
+        data.snapshotId is string && data.snapshotId == snapshotId && data.snapshotId.size() <= 64 &&
+        data.snapshotId.matches('^[a-zA-Z0-9_\\-]+$') &&
+        data.appName is string && data.appName.size() >= 1 && data.appName.size() <= 120 &&
+        data.tagline is string && data.tagline.size() <= 240 &&
+        data.activeMembersCount is number && data.activeMembersCount >= 0 && data.activeMembersCount <= 100000000 &&
+        data.itemCount is number && data.itemCount >= 0 && data.itemCount <= 100000 &&
+        data.ownerUid is string && data.ownerUid == request.auth.uid && data.ownerUid.size() <= 128 &&
+        data.updatedAt == request.time;
+    }
+
+    function isValidAdminBackup(data, uid, backupId) {
+      return data.keys().hasAll([
+          'backupId', 'ownerUid', 'label', 'itemCount', 'approvalCount', 'createdAt'
+        ]) &&
+        data.keys().hasOnly([
+          'backupId', 'ownerUid', 'label', 'itemCount', 'approvalCount', 'createdAt'
+        ]) &&
+        data.backupId is string && data.backupId == backupId && data.backupId.size() <= 64 &&
+        data.backupId.matches('^[a-zA-Z0-9_\\-]+$') &&
+        data.ownerUid is string && data.ownerUid == uid && data.ownerUid == request.auth.uid &&
+        data.label is string && data.label.size() >= 1 && data.label.size() <= 160 &&
+        data.itemCount is number && data.itemCount >= 0 && data.itemCount <= 100000 &&
+        data.approvalCount is number && data.approvalCount >= 0 && data.approvalCount <= 1000000 &&
+        data.createdAt == request.time;
+    }
+
+    match /admins/{uid} {
+      allow get: if isValidId(uid) && (isOwner(uid) || isAdmin());
+      allow list: if isAdmin();
+      allow write: if false;
+    }
+
+    match /catalog_snapshots/{snapshotId} {
+      allow get: if isValidId(snapshotId);
+      allow list: if false;
+      allow create: if isAdmin() && isValidId(snapshotId) && isValidCatalogSnapshot(incoming(), snapshotId);
+      allow update: if isAdmin() && isValidId(snapshotId) && isValidCatalogSnapshot(incoming(), snapshotId) &&
+        incoming().ownerUid == existing().ownerUid &&
+        incoming().snapshotId == existing().snapshotId &&
+        incoming().diff(existing()).affectedKeys().hasOnly([
+          'appName', 'tagline', 'activeMembersCount', 'itemCount', 'updatedAt'
+        ]);
+      allow delete: if isAdmin() && isValidId(snapshotId);
+    }
+
+    match /users/{uid}/backups/{backupId} {
+      allow get: if isValidId(uid) && isValidId(backupId) && isAdmin() && isOwner(uid);
+      allow list: if isValidId(uid) && isAdmin() && isOwner(uid) && resource.data.ownerUid == request.auth.uid;
+      allow create: if isValidId(uid) && isValidId(backupId) && isAdmin() && isOwner(uid) &&
+        isValidAdminBackup(incoming(), uid, backupId);
+      allow update: if false;
+      allow delete: if isValidId(uid) && isValidId(backupId) && isAdmin() && isOwner(uid);
+    }
+  }
+}

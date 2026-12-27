@@ -1,0 +1,120 @@
+{
+  "entities": {
+    "CatalogSnapshot": {
+      "title": "CatalogSnapshot",
+      "description": "Public non-PII store catalog and branding snapshot synced from the admin panel.",
+      "type": "object",
+      "properties": {
+        "snapshotId": {
+          "type": "string",
+          "maxLength": 64,
+          "pattern": "^[a-zA-Z0-9_\\-]+$",
+          "description": "Identifier for the snapshot document."
+        },
+        "appName": {
+          "type": "string",
+          "maxLength": 120,
+          "description": "Display name of the education portal."
+        },
+        "tagline": {
+          "type": "string",
+          "maxLength": 240,
+          "description": "Short marketing tagline."
+        },
+        "activeMembersCount": {
+          "type": "number",
+          "description": "Display count of active members."
+        },
+        "itemCount": {
+          "type": "number",
+          "description": "Number of published store items."
+        },
+        "ownerUid": {
+          "type": "string",
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$",
+          "description": "UID of the verified administrator who synced this snapshot."
+        },
+        "updatedAt": {
+          "type": "string",
+          "format": "date-time",
+          "description": "Server timestamp of the last sync."
+        }
+      },
+      "required": ["snapshotId", "appName", "tagline", "activeMembersCount", "itemCount", "ownerUid", "updatedAt"]
+    },
+    "AdminBackup": {
+      "title": "AdminBackup",
+      "description": "Private metadata record of an administrator cloud sync backup.",
+      "type": "object",
+      "properties": {
+        "backupId": {
+          "type": "string",
+          "maxLength": 64,
+          "pattern": "^[a-zA-Z0-9_\\-]+$",
+          "description": "Unique backup identifier."
+        },
+        "ownerUid": {
+          "type": "string",
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$",
+          "description": "UID of the administrator owning this backup."
+        },
+        "label": {
+          "type": "string",
+          "maxLength": 160,
+          "description": "Human-readable backup label."
+        },
+        "itemCount": {
+          "type": "number",
+          "description": "Count of store items included in backup."
+        },
+        "approvalCount": {
+          "type": "number",
+          "description": "Count of approval records at backup time."
+        },
+        "createdAt": {
+          "type": "string",
+          "format": "date-time",
+          "description": "Server timestamp when the backup record was created."
+        }
+      },
+      "required": ["backupId", "ownerUid", "label", "itemCount", "approvalCount", "createdAt"]
+    },
+    "AdminRole": {
+      "title": "AdminRole",
+      "description": "Verified administrator role marker document.",
+      "type": "object",
+      "properties": {
+        "uid": {
+          "type": "string",
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$"
+        },
+        "role": {
+          "type": "string",
+          "enum": ["admin"]
+        },
+        "createdAt": {
+          "type": "string",
+          "format": "date-time"
+        }
+      },
+      "required": ["uid", "role", "createdAt"]
+    }
+  },
+  "firestore": {
+    "/catalog_snapshots/{snapshotId}": {
+      "schema": { "$ref": "#/entities/CatalogSnapshot" },
+      "description": "Non-PII store branding and summary snapshots synced by verified admins."
+    },
+    "/users/{uid}/backups/{backupId}": {
+      "schema": { "$ref": "#/entities/AdminBackup" },
+      "description": "Private admin backup summary records isolated per owner UID."
+    },
+    "/admins/{uid}": {
+      "schema": { "$ref": "#/entities/AdminRole" },
+      "description": "Trusted administrator role lookup documents."
+    }
+  }
+}

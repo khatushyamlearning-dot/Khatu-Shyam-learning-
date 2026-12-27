@@ -1,0 +1,6 @@
+{
+  "name": "Khatu Shyam Learning",
+  "description": "Ultra-dark glowing education portal with access-code payment verification, device lock bot, protected hidden-link app viewer, categorized study store, and comprehensive admin panel.",
+  "requestFramePermissions": [],
+  "majorCapabilities": ["MAJOR_CAPABILITY_SERVER_SIDE_GEMINI_API"]
+}
